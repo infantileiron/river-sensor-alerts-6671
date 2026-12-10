@@ -1,0 +1,10 @@
+{
+  "command": "replace_sensor",
+  "payload": {
+    "station": "BRIDGE",
+    "epoch": 7,
+    "minute": 406,
+    "serial": "SN-711"
+  },
+  "expected_generation": 1
+}
