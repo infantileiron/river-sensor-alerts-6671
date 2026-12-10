@@ -60,3 +60,15 @@ class RiverTests(TestCase):
     def test_malformed_query_rejected(self):
         with self.assertRaises(ValueError):
             evaluate(dict(Q, minute=False), RECORDS, POLICY, C)
+
+    def test_bridge_remains_first_patrol_after_both_stations_are_retested(self):
+        # 桥站换表验表 + 堰站补测均发布后，新查询首巡恒为桥站（新代次、置信更高）。
+        rows = merge(RECORDS, apply('replace_sensor', REPLACE, RECORDS, POLICY, C))
+        rows = merge(rows, apply('file_alert', NOTICE, rows, POLICY, C))
+        weir = dict(NOTICE, station='WEIR', epoch=3, observed=407, alert='RA-107',
+                    title='新湾水尺复测 水位', confidence=92, value_mm=3110)
+        rows = merge(rows, apply('file_alert', weir, rows, POLICY, C))
+        result = evaluate(Q, rows, POLICY, C)
+        self.assertEqual(result['items'][0]['id'], 'RA-106')
+        self.assertEqual(result['items'][0]['station'], 'BRIDGE')
+        self.assertEqual(result['items'][0]['sensor_epoch'], 8)

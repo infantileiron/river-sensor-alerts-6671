@@ -42,7 +42,15 @@ def _response_counts(db, generation, exposures):
 
 
 def _rate(numerator, denominator):
-    return round(numerator / denominator, 6) if denominator else None
+    # 保留 9 位小数：1/2_000_001 这类低至约 5e-7 的比例若只留 6 位会被舍成 0.0，
+    # 导致当班唯一一笔空查在空查率上“消失”。
+    return round(numerator / denominator, 9) if denominator else None
+
+
+def _per_million(numerator, denominator):
+    # 交班口径：每百万笔中的空查数，末位保留 2 位（误差不超过 0.01 笔）。
+    # 直接用原始整数计数换算，避免先截断比例再放大带来的精度损失。
+    return round(numerator * 1_000_000 / denominator, 2) if denominator else None
 
 
 def _summarize(db, release):
@@ -57,7 +65,8 @@ def _summarize(db, release):
             "distinct_exposed_items": distinct,
             "event_impression_rates": {event: _rate(len(responders[event]), nonempty)
                                        for event in sorted(feedback.EVENTS)},
-            "empty_result_rate": _rate(impressions - nonempty, impressions)}
+            "empty_result_rate": _rate(impressions - nonempty, impressions),
+            "empty_result_per_million": _per_million(impressions - nonempty, impressions)}
 
 
 def _delta(current, previous):
